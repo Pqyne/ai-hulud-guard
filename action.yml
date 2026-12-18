@@ -1,0 +1,22 @@
+name: "AI-Hulud Guard"
+description: "Scan AI coding agent configuration files for AI-Hulud and prompt injection patterns."
+inputs:
+  path:
+    description: "Path to scan"
+    required: false
+    default: "."
+  all-md:
+    description: "Scan all Markdown files"
+    required: false
+    default: "false"
+runs:
+  using: "composite"
+  steps:
+    - name: Run AI-Hulud Guard
+      shell: bash
+      run: |
+        ARGS="--non-interactive"
+        if [ "${{ inputs.all-md }}" = "true" ]; then
+          ARGS="$ARGS --all-md"
+        fi
+        python3 "${{ github.action_path }}/scanner.py" "${{ inputs.path }}" $ARGS

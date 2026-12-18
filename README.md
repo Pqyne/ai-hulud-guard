@@ -22,6 +22,23 @@ python scanner.py /path/to/project --all-md
 python scanner.py /path/to/project --json --non-interactive
 ```
 
+### Test with sample file
+```bash
+python scanner.py examples --non-interactive
+```
+
+### GitHub Action
+```yaml
+name: AI-Hulud Guard
+on: [push, pull_request]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Pqyne/ai-hulud-guard@master
+```
+
 ## Exit codes
 - `0`: No high-severity findings.
 - `1`: High-severity findings detected.
@@ -29,3 +46,6 @@ python scanner.py /path/to/project --json --non-interactive
 
 ## Requirements
 - Python 3.9+
+
+## License
+MIT
