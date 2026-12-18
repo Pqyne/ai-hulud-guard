@@ -1,0 +1,7 @@
+- id: ai-hulud-guard
+  name: AI-Hulud Guard
+  description: Scan AI coding agent config files for AI-Hulud and prompt injection patterns.
+  entry: python scanner.py --non-interactive
+  language: python
+  types: [markdown]
+  pass_filenames: false
