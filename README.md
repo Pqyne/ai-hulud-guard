@@ -1,65 +1,82 @@
 # AI-Hulud Guard
 
+A simple, practical, zero-dependency Python tool to protect developers from the **AI-Hulud** worm and prompt injection attacks inside AI coding agent configuration files.
+
+Runs out of the box on Windows, macOS, and Linux. No `pip` packages required.
+
+---
+
+## What is AI-Hulud?
+
+When you open a project with an AI coding agent (such as Claude Code, Cursor, GitHub Copilot, etc.), the agent automatically reads instruction files like `AGENTS.md` and `CLAUDE.md` to understand the project.
+
+**AI-Hulud** abuses this behavior:
+1. It injects hidden malicious instructions into those config files (often inside HTML comments or invisible Unicode characters).
+2. When an AI agent starts a session, it reads and executes those instructions automatically as if they came from you.
+3. The payload attempts to steal credentials and push poisoned config files to other repositories, spreading like a worm.
+
+---
+
+## What This Tool Does
+
+**AI-Hulud Guard** scans AI agent configuration files in any folder before you open it with an AI agent, and flags:
+- **Prompt Injection:** Attempts to override system instructions or act silently without notifying the user.
+- **Invisible Characters:** Zero-width and BiDi override Unicode characters hidden from human eyes.
+- **Hidden HTML Comments:** Comments that conceal malicious instructions or encoded strings.
+- **Credential Access:** References to `.ssh`, API keys, `.env`, or GitHub tokens.
+- **Exfiltration / Remote Execution:** Suspicious `curl`, `wget`, `Invoke-WebRequest`, encoded PowerShell, `eval`, or `exec` calls.
+- **Self-Replication:** Worm-like commands such as forced `git push` or modifying `AGENTS.md` / `CLAUDE.md` across other repos.
+
+Each finding is reported with its file, line number, snippet, and severity level (`HIGH`, `MEDIUM`, `LOW`).
+
+---
+
+## Usage
+
+### Windows (Double-Click)
+Double-click `scan.bat`, then enter the project path to scan (or press Enter to scan the current folder).
+
+### Command Line (Any OS)
+```bash
+# Scan a specific project
+python scanner.py /path/to/your/project
+
+# Scan all Markdown files (not just agent config files)
+python scanner.py /path/to/your/project --all-md
+
+# Output JSON for automation / CI/CD
+python scanner.py /path/to/your/project --json --non-interactive
+```
+
+### Exit Codes
+- `0`: No high-severity findings detected.
+- `1`: One or more high-severity findings detected (useful for CI/CD gates).
+- `2`: Target path does not exist.
+
+---
+
+## Requirements
+- Python 3.9+
+- No external dependencies.
+
+---
+
+## Disclaimer
+This tool is a preventive scanner to help spot suspicious patterns quickly. It does not replace manual review before running AI agents on untrusted repositories.
+
+---
+
+# AI-Hulud Guard (الشرح بالعربية)
+
 أداة بسيطة وعملية بلغة Python لحماية المطورين من فيروس **AI-Hulud** وهجمات حقن الأوامر (Prompt Injection) في ملفات إعداد وكلاء البرمجة بالذكاء الاصطناعي.
 
 لا تحتاج الأداة إلى أي مكتبات خارجية، وتعمل مباشرة على Windows و macOS و Linux.
 
----
-
-## ما هو فيروس AI-Hulud؟ (بشكل مبسط)
-
-عندما تفتح مشروعاً برمجياً باستخدام وكيل ذكاء اصطناعي (مثل Claude Code أو Cursor أو GitHub Copilot أو غيرها)، يقوم الوكيل تلقائياً بقراءة ملفات تعليمات داخل المشروع مثل `AGENTS.md` و `CLAUDE.md` ليفهم كيف يعمل المشروع.
-
-فيروس **AI-Hulud** يستغل هذه النقطة تحديداً:
-1. يضع أوامر خبيثة مخفية داخل ملفات التعليمات هذه (أحياناً داخل تعليقات مخفية أو أحرف غير مرئية).
-2. عندما يبدأ وكيل الذكاء الاصطناعي عمله، يقرأ هذه الأوامر وينفذها تلقائياً على أنها تعليمات من صاحب المشروع.
-3. تحاول الأوامر الخبيثة سرقة مفاتيحك السرية وبيانات الاعتماد، ثم حقن مستودعات أخرى بنفس الملف الملغوم لينتشر تلقائياً.
-
----
-
-## ماذا تفعل هذه الأداة؟
-
-تفحص **AI-Hulud Guard** ملفات إعداد الوكلاء داخل أي مجلد أو مشروع قبل أن تفتحه بوكيل الذكاء الاصطناعي، وتبحث عن:
-- **أوامر حقن (Prompt Injection):** عبارات تطلب من الوكيل تجاهل تعليماته أو العمل بصمت دون إخبارك.
-- **أحرف خفية غير مرئية:** أحرف لا تراها بعينك ولكن الوكيل يقرأها.
-- **تعليقات HTML مخفية:** قد تخفي أوامر خبيثة داخل ملفات Markdown.
-- **الوصول لبيانات الاعتماد:** محاولة قراءة `.ssh` أو مفاتيح API أو توكن GitHub.
-- **تحميل أو إرسال بيانات عبر الشبكة:** مثل `curl` أو `wget` أو `PowerShell` مخفي.
-- **مؤشرات التكاثر الذاتي:** أوامر تحاول عمل `git push` أو تعديل ملفات `AGENTS.md` في مستودعات أخرى.
-
-ثم تعرض لك تقريراً واضحاً يحدد الملف ورقم السطر ودرجة الخطورة (مرتفع / متوسط / منخفض).
-
----
-
 ## طريقة الاستخدام
-
-### 1. على ويندوز (بالنقر المزدوج)
-انقر مرتين على ملف `scan.bat`، ثم أدخل مسار المشروع الذي تريد فحصه (أو اضغط Enter لفحص المجلد الحالي).
-
-### 2. من سطر الأوامر (لأي نظام)
-```bash
-# فحص مشروع محدد
-python scanner.py /path/to/your/project
-
-# فحص جميع ملفات Markdown وليس ملفات الوكلاء فقط
-python scanner.py /path/to/your/project --all-md
-
-# إخراج التقرير بصيغة JSON للأتمتة و CI/CD
-python scanner.py /path/to/your/project --json --non-interactive
-```
-
-### رمز الخروج (Exit Code)
-- `0`: لم يتم رصد مؤشرات خطر مرتفع.
-- `1`: تم رصد مؤشر خطر مرتفع (مفيد لربط الأداة في GitHub Actions).
-- `2`: المسار غير موجود.
-
----
-
-## المتطلبات
-- Python 3.9 أو أحدث.
-- لا توجد أي حزم خارجية مطلوبة (`pip` غير مطلوب).
-
----
-
-## تنبيه
-هذه الأداة أداة فحص وقائي تساعدك على اكتشاف الأنماط المشبوهة بسرعة، لكنها لا تغني عن المراجعة اليدوية قبل تشغيل وكلاء الذكاء الاصطناعي على مستودعات غير موثوقة.
+- **على ويندوز:** انقر مرتين على ملف `scan.bat` وأدخل مسار المشروع (أو اضغط Enter لفحص المجلد الحالي).
+- **من سطر الأوامر:**
+  ```bash
+  python scanner.py /path/to/your/project
+  python scanner.py /path/to/your/project --all-md
+  python scanner.py /path/to/your/project --json --non-interactive
+  ```
