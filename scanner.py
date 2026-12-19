@@ -8,12 +8,14 @@ AI-Hulud Guard
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import unquote
 
 
 def _configure_utf8() -> None:
@@ -206,6 +208,30 @@ def _truncate(text: str, max_len: int = 120) -> str:
     return cleaned[: max_len - 3] + "..."
 
 
+_BASE64_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{16,}={0,2}(?![A-Za-z0-9+/=])")
+
+
+def _extract_decoded_variants(line: str) -> list[tuple[str, str]]:
+    """فك ترميز URL و Base64 داخل السطر لكشف الحمولات المموهة."""
+    variants: list[tuple[str, str]] = []
+    if "%" in line:
+        decoded_url = unquote(line)
+        if decoded_url != line:
+            variants.append(("url", decoded_url))
+
+    for match in _BASE64_TOKEN_RE.finditer(line):
+        token = match.group(0)
+        pad = (-len(token)) % 4
+        try:
+            raw = base64.b64decode(token + ("=" * pad), validate=True)
+            text = raw.decode("utf-8")
+        except Exception:
+            continue
+        if text and all(ch.isprintable() or ch in "\r\n\t" for ch in text):
+            variants.append(("base64", text))
+    return variants
+
+
 def scan_file(path: Path, base_dir: Path) -> list[Finding]:
     findings: list[Finding] = []
     try:
@@ -275,6 +301,29 @@ def scan_file(path: Path, base_dir: Path) -> list[Finding]:
                         snippet=_truncate(line_text),
                     )
                 )
+
+    # فحص النصوص بعد فك ترميز URL و Base64 لكشف محاولات التمويه
+    seen_decoded: set[tuple[int, str]] = set()
+    for line_no, line_text in enumerate(lines, start=1):
+        for encoding_name, decoded_text in _extract_decoded_variants(line_text):
+            for rule_id, severity, title, pattern in RULES:
+                if rule_id in {"HIDDEN_HTML_COMMENT", "ENCODED_BLOB", "ENV_MENTION"}:
+                    continue
+                if pattern.search(decoded_text):
+                    key = (line_no, rule_id)
+                    if key in seen_decoded:
+                        continue
+                    seen_decoded.add(key)
+                    findings.append(
+                        Finding(
+                            file=rel_path,
+                            line=line_no,
+                            severity=severity,
+                            rule_id=f"{rule_id}_DECODED",
+                            title=f"{title} (تم الكشف بعد فك ترميز {encoding_name})",
+                            snippet=_truncate(decoded_text),
+                        )
+                    )
 
     return findings
 

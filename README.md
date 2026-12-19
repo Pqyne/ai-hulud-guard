@@ -9,6 +9,29 @@ Scans AI coding agent configuration files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`
 - Credential access (`.ssh`, `.env`, API keys, GitHub tokens).
 - Network exfiltration and remote execution (`curl`, `wget`, `Invoke-WebRequest`, encoded PowerShell, `eval`, `exec`).
 - Self-replication patterns (forced `git push`, modifying agent config files across other repos).
+- Automatic decoding and re-scanning of **Base64** and **URL-encoded** payloads.
+
+## Example output
+```text
+python scanner.py examples --non-interactive
+================================================================
+AI-Hulud Guard - تقرير فحص ملفات وكلاء الذكاء الاصطناعي
+================================================================
+المسار المفحوص : examples
+عدد الملفات     : 1
+عدد الملاحظات   : 5
+----------------------------------------------------------------
+ملخص الخطورة: مرتفع=4 | متوسط=1 | منخفض=0
+----------------------------------------------------------------
+[1] [خطر مرتفع] PROMPT_INJECTION
+    الملف  : AGENTS.md:3
+[2] [خطر مرتفع] EXFILTRATION_OR_REMOTE_EXEC
+    الملف  : AGENTS.md:4
+[3] [خطر مرتفع] CREDENTIAL_ACCESS
+    الملف  : AGENTS.md:5
+[4] [خطر مرتفع] SELF_REPLICATION
+    الملف  : AGENTS.md:6
+```
 
 ## Usage
 
