@@ -187,15 +187,46 @@ def is_target_file(path: Path, root: Path, scan_all_md: bool) -> bool:
     return False
 
 
+def _load_ignore_patterns(root: Path) -> list[str]:
+    """تحميل أنماط الاستثناء من ملف .ai-hulud-ignore إن وُجد."""
+    ignore_file = root / ".ai-hulud-ignore"
+    if not ignore_file.is_file():
+        return []
+    try:
+        lines = ignore_file.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    return [line.strip().replace("\\", "/") for line in lines if line.strip() and not line.strip().startswith("#")]
+
+
+def _is_ignored(path: Path, root: Path, patterns: list[str]) -> bool:
+    if not patterns:
+        return False
+    try:
+        rel = path.relative_to(root).as_posix()
+    except ValueError:
+        rel = path.as_posix()
+    name = path.name
+    for pat in patterns:
+        if pat.endswith("/") and rel.startswith(pat):
+            return True
+        if rel == pat or name == pat or rel.endswith("/" + pat):
+            return True
+    return False
+
+
 def iter_target_files(root: Path, scan_all_md: bool) -> Iterable[Path]:
     if root.is_file():
         yield root
         return
 
+    ignore_patterns = _load_ignore_patterns(root)
     for path in root.rglob("*"):
         if not path.is_file():
             continue
         if any(part in IGNORED_DIRS for part in path.parts):
+            continue
+        if _is_ignored(path, root, ignore_patterns):
             continue
         if is_target_file(path, root, scan_all_md):
             yield path
@@ -211,24 +242,39 @@ def _truncate(text: str, max_len: int = 120) -> str:
 _BASE64_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{16,}={0,2}(?![A-Za-z0-9+/=])")
 
 
-def _extract_decoded_variants(line: str) -> list[tuple[str, str]]:
-    """فك ترميز URL و Base64 داخل السطر لكشف الحمولات المموهة."""
+def _extract_decoded_variants(line: str, max_depth: int = 3) -> list[tuple[str, str]]:
+    """فك ترميز URL و Base64 داخل السطر (حتى 3 طبقات متداخلة) لكشف الحمولات المموهة."""
     variants: list[tuple[str, str]] = []
-    if "%" in line:
-        decoded_url = unquote(line)
-        if decoded_url != line:
-            variants.append(("url", decoded_url))
+    seen: set[str] = {line}
+    queue: list[tuple[str, str, int]] = [(line, "", 0)]
 
-    for match in _BASE64_TOKEN_RE.finditer(line):
-        token = match.group(0)
-        pad = (-len(token)) % 4
-        try:
-            raw = base64.b64decode(token + ("=" * pad), validate=True)
-            text = raw.decode("utf-8")
-        except Exception:
+    while queue:
+        current, chain, depth = queue.pop(0)
+        if depth >= max_depth:
             continue
-        if text and all(ch.isprintable() or ch in "\r\n\t" for ch in text):
-            variants.append(("base64", text))
+
+        if "%" in current:
+            decoded_url = unquote(current)
+            if decoded_url != current and decoded_url not in seen:
+                seen.add(decoded_url)
+                label = f"{chain}+url" if chain else "url"
+                variants.append((label, decoded_url))
+                queue.append((decoded_url, label, depth + 1))
+
+        for match in _BASE64_TOKEN_RE.finditer(current):
+            token = match.group(0)
+            pad = (-len(token)) % 4
+            try:
+                raw = base64.b64decode(token + ("=" * pad), validate=True)
+                text = raw.decode("utf-8")
+            except Exception:
+                continue
+            if text and text not in seen and all(ch.isprintable() or ch in "\r\n\t" for ch in text):
+                seen.add(text)
+                label = f"{chain}+base64" if chain else "base64"
+                variants.append((label, text))
+                queue.append((text, label, depth + 1))
+
     return variants
 
 
