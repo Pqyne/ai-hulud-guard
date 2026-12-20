@@ -376,69 +376,69 @@ def scan_file(path: Path, base_dir: Path) -> list[Finding]:
 
 def print_report(target: Path, scanned_count: int, findings: list[Finding]) -> None:
     severity_order = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
-    severity_label = {"HIGH": "خطر مرتفع", "MEDIUM": "خطر متوسط", "LOW": "تنبيه منخفض"}
+    severity_label = {"HIGH": "HIGH", "MEDIUM": "MEDIUM", "LOW": "LOW"}
     findings.sort(key=lambda f: (severity_order.get(f.severity, 9), f.file, f.line))
 
     print("=" * 64)
-    print("AI-Hulud Guard - تقرير فحص ملفات وكلاء الذكاء الاصطناعي")
+    print("AI-Hulud Guard - Agent Config Scan Report")
     print("=" * 64)
-    print(f"المسار المفحوص : {target}")
-    print(f"عدد الملفات     : {scanned_count}")
-    print(f"عدد الملاحظات   : {len(findings)}")
+    print(f"Target path   : {target}")
+    print(f"Files scanned : {scanned_count}")
+    print(f"Findings      : {len(findings)}")
     print("-" * 64)
 
     if not findings:
-        print("النتيجة: سليم. لم يتم العثور على أنماط مشبوهة في الملفات المفحوصة.")
+        print("Result: Clean. No suspicious patterns found in scanned files.")
         print("=" * 64)
         return
 
     high_count = sum(1 for f in findings if f.severity == "HIGH")
     med_count = sum(1 for f in findings if f.severity == "MEDIUM")
     low_count = sum(1 for f in findings if f.severity == "LOW")
-    print(f"ملخص الخطورة: مرتفع={high_count} | متوسط={med_count} | منخفض={low_count}")
+    print(f"Severity: high={high_count} | medium={med_count} | low={low_count}")
     print("-" * 64)
 
     for idx, f in enumerate(findings, start=1):
         label = severity_label.get(f.severity, f.severity)
         print(f"[{idx}] [{label}] {f.rule_id}")
-        print(f"    الملف  : {f.file}:{f.line}")
-        print(f"    السبب  : {f.title}")
+        print(f"    File    : {f.file}:{f.line}")
+        print(f"    Reason  : {f.title}")
         if f.snippet:
-            print(f"    المقطع : {f.snippet}")
+            print(f"    Snippet : {f.snippet}")
         print()
 
     if high_count > 0:
-        print("توصية: تم رصد مؤشرات خطر مرتفع. لا تشغل وكيل الذكاء الاصطناعي على هذا المشروع قبل المراجعة اليدوية.")
+        print("Recommendation: High-severity indicators found. Review manually before running an AI agent.")
     else:
-        print("توصية: راجع الملاحظات يدوياً للتأكد من أنها جزء طبيعي من توثيق المشروع.")
+        print("Recommendation: Review findings manually to confirm they are expected.")
     print("=" * 64)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ai-hulud-guard",
-        description="فحص ملفات إعداد وكلاء الذكاء الاصطناعي لكشف أنماط فيروس AI-Hulud.",
+        description="Scan AI coding agent configuration files for AI-Hulud and prompt injection patterns.",
     )
     parser.add_argument(
         "path",
         nargs="?",
         default="",
-        help="مسار المجلد أو الملف المراد فحصه (الافتراضي: سؤال تفاعلي أو المجلد الحالي).",
+        help="Target folder or file path (defaults to interactive prompt or current directory).",
     )
     parser.add_argument(
         "--all-md",
         action="store_true",
-        help="فحص جميع ملفات Markdown وليس ملفات إعداد الوكلاء فقط.",
+        help="Scan all Markdown files instead of only agent config files.",
     )
     parser.add_argument(
         "--json",
         action="store_true",
-        help="إخراج التقرير بصيغة JSON للاستخدام في الأتمتة و CI/CD.",
+        help="Output report as JSON for automation and CI/CD.",
     )
     parser.add_argument(
         "--non-interactive",
         action="store_true",
-        help="عدم طلب إدخال المسار من المستخدم واستخدام المجلد الحالي مباشرة.",
+        help="Do not prompt for a path; use the current directory directly.",
     )
     return parser
 
@@ -450,15 +450,15 @@ def main() -> int:
 
     raw_path = args.path.strip()
     if not raw_path and not args.non_interactive and not args.json and sys.stdin.isatty():
-        print("AI-Hulud Guard - فاحص ملفات وكلاء الذكاء الاصطناعي")
-        entered = input("أدخل مسار المجلد المراد فحصه (اتركه فارغاً لفحص المجلد الحالي): ").strip().strip('"')
+        print("AI-Hulud Guard - AI coding agent config scanner")
+        entered = input("Enter folder path to scan (leave empty for current folder): ").strip().strip('"')
         raw_path = entered or "."
     elif not raw_path:
         raw_path = "."
 
     target = Path(raw_path).expanduser().resolve()
     if not target.exists():
-        print(f"خطأ: المسار غير موجود: {target}", file=sys.stderr)
+        print(f"Error: path does not exist: {target}", file=sys.stderr)
         return 2
 
     base_dir = target if target.is_dir() else target.parent

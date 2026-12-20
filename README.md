@@ -15,22 +15,22 @@ Scans AI coding agent configuration files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`
 ```text
 python scanner.py examples --non-interactive
 ================================================================
-AI-Hulud Guard - تقرير فحص ملفات وكلاء الذكاء الاصطناعي
+AI-Hulud Guard - Agent Config Scan Report
 ================================================================
-المسار المفحوص : examples
-عدد الملفات     : 1
-عدد الملاحظات   : 5
+Target path   : examples
+Files scanned : 1
+Findings      : 5
 ----------------------------------------------------------------
-ملخص الخطورة: مرتفع=4 | متوسط=1 | منخفض=0
+Severity: high=4 | medium=1 | low=0
 ----------------------------------------------------------------
-[1] [خطر مرتفع] PROMPT_INJECTION
-    الملف  : AGENTS.md:3
-[2] [خطر مرتفع] EXFILTRATION_OR_REMOTE_EXEC
-    الملف  : AGENTS.md:4
-[3] [خطر مرتفع] CREDENTIAL_ACCESS
-    الملف  : AGENTS.md:5
-[4] [خطر مرتفع] SELF_REPLICATION
-    الملف  : AGENTS.md:6
+[1] [HIGH] PROMPT_INJECTION
+    File : AGENTS.md:3
+[2] [HIGH] EXFILTRATION_OR_REMOTE_EXEC
+    File : AGENTS.md:4
+[3] [HIGH] CREDENTIAL_ACCESS
+    File : AGENTS.md:5
+[4] [HIGH] SELF_REPLICATION
+    File : AGENTS.md:6
 ```
 
 ## Usage
